@@ -11,24 +11,15 @@
 #include "Player.h"
 #include "Evil.h"
 
+#include "GameState.h"
+#include "CharacterFactory.h"
+
+#include <SMFL/Graphics.hpp>
+#include <imgui.h>
+#include <imgui-SfML.h>
+
 using namespace std;
 
-enum class Сharacters {
-    Warrior = 1,  // Можно явно задать начальное число,
-    Wizard, //  будет 2
-    Paladin, // будет 3
-    NPC
-};
-
-enum class Rarity {
-    Common,
-    Unusual,
-    Rare,
-    Epic,
-    Legendary
-};
-
-// Добавим простейшую функцию TakeDamage, чтобы main не ругался
 void TakeDamage(NPC* character) {
     if (character) {
         cout << "\nПерсонаж " << character->GetHealth() << " хп проверяет урон..." << endl;
@@ -39,100 +30,189 @@ int main() {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
-    //Player player;
-    cout << "Присядь путник у костра и расскажи, кто ты: " << endl;
-    cout << "\t1 - воин\n\t2 - волшебник\n\t3 - паладин" << endl;
+    Player player;
+    GameState currentState = GameState::CharacterCreation;
 
-    int choise = 0;
-    cin >> choise;
+    int selectedClass = 0;
+    const char* classes[] = { "Warrior", "Wizard", "Paladin" };
 
-    Сharacters selectedClass = Сharacters::NPC;
-    Сharacters myClass = Сharacters::Wizard;
+    const PlayerClass classValues[] = {
+        PlayerClass::Warrior, PlayerClass::Wizard, PlayerClass::Paladin
+    }
 
-    switch (choise) {
-    case 1:
-        selectedClass = Сharacters::Warrior;
-        cout << "Воин, сила и защита\n";
-        break;
-    case 2:
-        selectedClass = Сharacters::Wizard;
-        cout << "Маг, магия и интеллект\n";
-        break;
-    case 3:
-        selectedClass = Сharacters::Paladin;
-        cout << "Паладин, среднее между воином и магом\n";
-        break;
+    sf::RenderWindow window(
+        sf::VideoMaode({ 1000,700 }), "DND_Final");
+    window.setFramerateLimit(60);
 
-        int characterNumber = static_cast<int>(myClass);
-        cout << "Числовое значение класса: " << characterNumber << "\n";  // Выведет 11
+    if (!IMGue::SML::Init(window))
+    {
+        return 1;
+    }
+    sf::Clock clock;
 
-        cout << "Выбери редкость оружия " << endl;
-        cout << "\t1 - обычная\n\t2 - необычная\n\t3 - редкая\n\t4 - эпическая\n\t5 - легендарная" << endl;
+    while (window.isOpen() && currentState != GameState::Exit)
+    {
+        while (const auto event = window.pollEvent())
+        {
+            ImGui::SFML::ProcessEvent(window, *event);
+            if (event->is<sf::Event::Closed>())
+            {
+                currentState = GameState::Exit;
+                break;
+            }
+        }
+        if (currentState == GameState::Exit)
+        {
+            break;
+        }
+        ImGui::SFML::Update(window, clock.restart());
 
-    //switch (selectedClass) {
-    //case Warrior:
-    //    player.Create(make_unique<Warrior>());
-    //    break;
-    //case Wizard:
-    //    player.Create(make_unique<Wizard>());
-    //    break;
-    //case Paladin:
-    //    player.Create(make_unique<Paladin>());
-    //    break;
-    //default:
-    //    cout << "Таких героев еще не было в наших краях.\nПопытай удачу позже\n";
-    //    return 0;
+        switch (switch_on)
+        {
+            case GameState::MainMenu:
+            {
+                ImGui::Begin("Main Menu");
+                ImGui::Text("DND_Final");
+                ImGui::Separator();
+
+                if (ImGui::Button("Create chatacter"))
+                {
+                    currentState = GameState::CharacterCreation;
+                }
+                if (ImGui::Button("Story"))
+                {
+                    currentState = GameState::Story;
+                }
+                if (ImGui::Button("Create info"))
+                {
+                    currentState = GameState::CharacterInfo;
+                }
+                if (ImGui::Button("Exit"))
+                {
+                    currentState = GameState::Exit;
+                }
+                ImGue::End();
+                break;
+            }
+        default:
+            break;
+        }
+
+
+        window.clear(sf::Color(30, 30, 40));
+
+        ImGui::SFML::Render(window);
+
+        window.display();
+    }
+    ImGui::SFML::Shutdown();
+
+    //while (currentState != GameState::Exit) {
+    //    switch (currentState) {
+
+    //    case GameState::CharacterCreation: {
+    //        cout << "Присядь путник у костра и расскажи, кто ты: " << endl;
+    //        cout << "\t1 - воин\n\t2 - волшебник\n\t3 - паладин" << endl;
+
+    //        short choice = 0;
+    //        cin >> choice;
+
+    //        PlayerClass selectedClass = PlayerClass::Unknown;
+
+    //        if (choice == 1) selectedClass = PlayerClass::Warrior;
+    //        else if (choice == 2) selectedClass = PlayerClass::Wizard;
+    //        else if (choice == 3) selectedClass = PlayerClass::Paladin;
+
+    //        std::unique_ptr<NPC> newHero = CreateCharacter(selectedClass);
+
+
+    //        if (newHero != nullptr) {
+    //            player.Create(move(newHero));
+    //            currentState = GameState::MainMenu;
+    //        }
+    //        else {
+    //            cout << "Таких героев еще не было в наших краях.\nПопытай удачу позже\n\n";
+    //        }
+    //        break;
+    //    }
+
+    //    case GameState::MainMenu: {
+    //        cout << "\n=== ГЛАВНОЕ МЕНЮ ===" << endl;
+    //        cout << "1 — Начать сюжет\n2 — Характеристики героя\n3 — Выход из игры" << endl;
+    //        cout << "Выберите действие: ";
+
+    //        short menuChoice = 0;
+    //        cin >> menuChoice;
+
+    //        if (menuChoice == 1) currentState = GameState::Story;
+    //        else if (menuChoice == 2) currentState = GameState::CharacterInfo;
+    //        else if (menuChoice == 3) currentState = GameState::Exit;
+    //        else cout << "Неверный выбор. Попробуйте еще раз." << endl;
+    //        break;
+    //    }
+
+    //    case GameState::Story: {
+    //        cout << "\n--- Сюжетное событие ---" << endl;
+    //        cout << "Вы углубляетесь в темный лес. Слышен шорох листвы..." << endl;
+
+    //        if (player.GetCharacter() != nullptr) {
+    //            TakeDamage(player.GetCharacter());
+    //        }
+
+    //        cout << "Вы возвращаетесь к лагерю у костра." << endl;
+    //        currentState = GameState::MainMenu;
+    //        break;
+    //    }
+
+    //    case GameState::CharacterInfo: {
+    //        cout << "\n--- Характеристики вашего героя ---" << endl;
+
+    //        if (player.GetCharacter() != nullptr) {
+    //            player.GetCharacter()->GetInfo();
+    //        }
+    //        else {
+    //            cout << "Персонаж еще не создан!" << endl;
+    //        }
+
+    //        currentState = GameState::MainMenu;
+    //        break;
+    //    }
+
+    //    case GameState::Exit:
+    //        break;
+    //    }
     //}
 
-    Rarity selectedClass = Rarity::Common;
+    //cout << "\nДополнительная проверка статического кода\n";
+    //Paladin paladin;
+    //Warrior* warrior = new Warrior("друг война", 5);
+    //warrior->GetInfo();
+    //cout << "Метод публичный, вот значение - " << warrior->GetHealth() << endl;
+    //delete warrior;
+    //warrior = nullptr;
 
-    switch (selectedClass) {
-    case Rarity::Common:
-        std::cout << "Обычное\n";
-        break;
-    case Rarity::Unusual:
-        std::cout << "Необычное\n";
-        break;
-    case Rarity::Rare:
-        std::cout << "Редкое\n";
-        break;
-    case Rarity::Epic:
-        std::cout << "Эпическое\n";
-        break;
-    case Rarity::Legendary:
-        std::cout << "Легендарное\n";
-        break;
-    }
+    //Wizard wizard;
 
-    //TakeDamage(player.GetCharacter());
+    //vector<Evil*> evils;
+    //evils.push_back(new Evil());
+    //evils.push_back(new Evil("Кабанчик"));
+    //evils.push_back(new Evil("Гнолл", 12));
+    //evils.push_back(new Evil("Гнолл Дробитель", 15, 20));
+    //evils.push_back(new Evil("Дракон", 50, 100, 200));
 
-    cout << "\n--- Проверка кастомных объектов ---\n";
-    Warrior* warrior = new Warrior("друг воина", 5);
-    warrior->GetInfo();
-    cout << "Метод публичный, вот значение здоровья - " << warrior->GetHealth() << endl;
-    delete warrior;
-    warrior = nullptr;
+    //cout << "\n--- Появление злодеев в игре ---\n";
+    //for (size_t i = 0; i < evils.size(); i++) {
+    //    evils[i]->GetInfo();
+    //    cout << "---------------------\n";
+    //}
 
-    // Раскомментированное задание 3 со зловещими вектором
-    vector<Evil*> evils;
-    evils.push_back(new Evil());
-    evils.push_back(new Evil("Кабанчик"));
-    evils.push_back(new Evil("Гнолл", 12));
-    evils.push_back(new Evil("Гнолл Дробитель", 15, 20));
-    evils.push_back(new Evil("Дракон", 50, 100, 200));
+    //cout << "\n--- Уничтожение злодеев ---\n";
+    //for (size_t i = 0; i < evils.size(); i++) {
+    //    delete evils[i];
+    //}
+    //evils.clear();
 
-    cout << "\n--- Появление злодеев в игре ---\n";
-    for (size_t i = 0; i < evils.size(); i++) {
-        evils[i]->GetInfo();
-        cout << "---------------------\n";
-    }
-
-    cout << "\n--- Уничтожение злодеев ---\n";
-    for (size_t i = 0; i < evils.size(); i++) {
-        delete evils[i];
-    }
-    evils.clear();
-
-    system("pause"); // Чтобы консоль не закрывалась сразу
+    //cout << "\nИгра успешно завершена!" << endl;
+    //system("pause");
     return 0;
 }

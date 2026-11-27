@@ -20,6 +20,5 @@ public:
     void GetWeapon();
     ~Warrior() override;
 
-    // Позволим Паладину видеть силу
     friend class Paladin;
 };

@@ -19,6 +19,5 @@ public:
     void LearnSpell();
     ~Wizard() override;
 
-    // Позволим Паладину видеть интеллект
     friend class Paladin;
 };
